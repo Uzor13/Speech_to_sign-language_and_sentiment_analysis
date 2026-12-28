@@ -20,6 +20,12 @@ const VERB_HINTS = new Set([
   'believe', 'hope', 'wish', 'choose', 'decide', 'win', 'lose', 'sign', 'drop', 'pick', 'search',
 ]);
 
+/**
+ * An -s that could be a plural or third-person ending. "-ss", "-us" and "-is"
+ * are part of the word itself: "glass", "bus", "tennis".
+ */
+const strippableS = (word: string) => word.length > 2 && /(?<![siu])s$/.test(word);
+
 /** Suffix-stripping lemmatiser. Good enough for regular forms. */
 function lemmatise(word: string): string {
   if (word.length > 4 && word.endsWith('ing')) {
@@ -40,7 +46,7 @@ function lemmatise(word: string): string {
   if (word.length > 3 && (word.endsWith('ses') || word.endsWith('xes') || word.endsWith('ches') || word.endsWith('shes'))) {
     return word.slice(0, -2);
   }
-  if (word.length > 2 && word.endsWith('s') && !word.endsWith('ss')) return word.slice(0, -1);
+  if (strippableS(word)) return word.slice(0, -1);
   return word;
 }
 
@@ -77,7 +83,7 @@ function closedClass(token: Token, lexicon: Lexicon): Pos | undefined {
 export const heuristicTagger: Tagger = {
   id: 'heuristic',
   tag(tokens, lexicon) {
-    const tagged = tokens.map((token): Token => {
+    const tagged = tokens.map((token, i): Token => {
       const { lower, surface } = token;
 
       const closed = closedClass(token, lexicon);
@@ -126,19 +132,23 @@ export const heuristicTagger: Tagger = {
         return { ...token, pos: 'proper', preferFingerspell: true };
       }
 
+      // Before the suffix rules: "need" ends in -ed but is not a past tense.
+      if (VERB_HINTS.has(lower)) {
+        return { ...token, pos: 'verb' };
+      }
       if (lower.endsWith('ing') && lower.length > 4) {
         return { ...token, pos: 'verb', lemma: lemmatise(lower) };
       }
       if (lower.endsWith('ed') && lower.length > 3) {
+        // "I am tired": after the copula an -ed word describes, it is no event.
+        const previous = tokens[i - 1]?.lower;
+        if (previous && lexicon.copula.has(previous)) return { ...token, pos: 'adj' };
         return { ...token, pos: 'verb', lemma: lemmatise(lower), tense: 'past' };
       }
       if (lower.endsWith('ly') && lower.length > 3) {
         return { ...token, pos: 'adv' };
       }
-      if (VERB_HINTS.has(lower)) {
-        return { ...token, pos: 'verb' };
-      }
-      if (lower.endsWith('s') && !lower.endsWith('ss') && lower.length > 2) {
+      if (strippableS(lower)) {
         const lemma = lemmatise(lower);
         return VERB_HINTS.has(lemma)
           ? { ...token, pos: 'verb', lemma }

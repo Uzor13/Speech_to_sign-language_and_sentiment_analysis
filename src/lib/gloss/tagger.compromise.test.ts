@@ -22,6 +22,11 @@ describe('compromise tagger', () => {
       ['The girl is drinking water', 'GIRL DRINK WATER'],
       ['Where are you going?', 'YOU GO WHERE WH-Q'],
       ["I don't like apples", 'ME NOT LIKE APPLE'],
+      ['I need help', 'ME NEED HELP'],
+      ['I am tired', 'ME TIRED'],
+      ['I miss the bus', 'ME MISS BUS'],
+      ['Good morning', 'GOOD MORNING'],
+      ['Hello, how are you?', 'HELLO YOU HOW WH-Q'],
     ];
 
     for (const [english, expected] of cases) {
