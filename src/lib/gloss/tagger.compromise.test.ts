@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { loadCompromiseTagger } from './tagger.compromise';
-import { englishToGloss, glossToString } from './translate';
+import { createCompromiseTagger, loadCompromiseTagger } from './tagger.compromise';
+import { englishToGloss, englishToGlossSync, glossToString } from './translate';
 import { ASL } from './dialects/asl';
 
 /**
@@ -46,5 +46,24 @@ describe('compromise tagger', () => {
   it('keeps a modal as its own sign instead of dropping it', async () => {
     const result = await englishToGloss('I must go', ASL);
     expect(glossToString(result.glosses)).toContain('MUST');
+  });
+
+  it('reads a word after "do not" as the verb, even when compromise calls it a preposition', () => {
+    // compromise 14.17 tags "like" this way. Stubbed so the test holds on any version.
+    const tagger = createCompromiseTagger(() => ({
+      json: () => [
+        {
+          terms: [
+            { text: 'I', tags: ['Noun', 'Pronoun'] },
+            { text: 'do', tags: ['Verb', 'Auxiliary'] },
+            { text: 'not', tags: ['Negative'] },
+            { text: 'like', tags: ['Preposition'] },
+            { text: 'apples', tags: ['Noun', 'Plural'] },
+          ],
+        },
+      ],
+    }));
+    const result = englishToGlossSync("I don't like apples", ASL, tagger);
+    expect(glossToString(result.glosses)).toBe('ME NOT LIKE APPLE');
   });
 });
