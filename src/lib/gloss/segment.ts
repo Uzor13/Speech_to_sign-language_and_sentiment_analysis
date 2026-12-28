@@ -6,7 +6,13 @@ export interface Clause {
   isWhQuestion: boolean;
 }
 
-const FIRST_WORD = /[A-Za-z']+/;
+const WORDS = /[A-Za-z']+/g;
+
+/**
+ * Openers that come before the question proper: in "Hello, how are you?" the
+ * word that makes it a wh-question is "how", not "hello".
+ */
+const OPENERS = new Set(['hello', 'hi', 'hey', 'oh', 'well', 'so', 'ok', 'okay']);
 
 /**
  * Split text into clauses and work out which are questions.
@@ -28,7 +34,8 @@ export function splitClauses(text: string, lexicon: Lexicon): Clause[] {
 
   return parts.map((part) => {
     const explicit = part.endsWith('?');
-    const first = part.match(FIRST_WORD)?.[0]?.toLowerCase() ?? '';
+    const words = (part.match(WORDS) ?? []).map((w) => w.toLowerCase());
+    const first = words.find((w) => !OPENERS.has(w)) ?? '';
 
     const isWh = lexicon.whWords.has(first);
     const opensWithAux = lexicon.auxiliaries.has(first) || lexicon.copula.has(first);

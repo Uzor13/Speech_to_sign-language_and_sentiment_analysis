@@ -18,6 +18,12 @@ describe('englishToGloss — ASL grammar', () => {
     ['I went home', 'ME GO HOME FINISH'],
     ['She has 25 cats', 'SHE HAVE NUMBER-25 CAT'],
     ["I don't like apples", 'ME NOT LIKE APPLE'],
+    // "need" ends in -ed, but is no past tense.
+    ['I need help', 'ME NEED HELP'],
+    ['I am tired', 'ME TIRED'],
+    ['I miss the bus', 'ME MISS BUS'],
+    ['Good morning', 'GOOD MORNING'],
+    ['Hello, how are you?', 'HELLO YOU HOW WH-Q'],
   ];
 
   it.each(CASES)('%s -> %s', (english, expected) => {

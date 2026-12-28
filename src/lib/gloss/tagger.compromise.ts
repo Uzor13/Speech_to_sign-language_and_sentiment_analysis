@@ -1,4 +1,4 @@
-import type { Pos, Token } from './types';
+import type { Lexicon, Pos, Token } from './types';
 import { heuristicTagger, type Tagger } from './tagger';
 
 /**
@@ -45,6 +45,16 @@ function posFromTags(tags: string[]): Pos | undefined {
 
 const normalise = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+/** Is the nearest earlier token, skipping negators, an auxiliary or modal? */
+function followsAuxiliary(tokens: Token[], index: number, lexicon: Lexicon): boolean {
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const lower = tokens[i]?.lower ?? '';
+    if (lexicon.negators.has(lower)) continue;
+    return lexicon.auxiliaries.has(lower) || lexicon.modals.has(lower);
+  }
+  return false;
+}
+
 export function createCompromiseTagger(nlp: CompromiseFactory): Tagger {
   return {
     id: 'compromise',
@@ -66,7 +76,7 @@ export function createCompromiseTagger(nlp: CompromiseFactory): Tagger {
       // Align by walking both lists. compromise may tokenize differently, so a
       // token that cannot be matched simply keeps its heuristic tag.
       let cursor = 0;
-      return base.map((token) => {
+      return base.map((token, index) => {
         const wanted = normalise(token.surface);
         let matched: CompromiseTerm | undefined;
 
@@ -97,6 +107,11 @@ export function createCompromiseTagger(nlp: CompromiseFactory): Tagger {
           lexicon.timeWords.has(token.lower);
 
         if (pos && !lexiconOwned) next.pos = pos;
+
+        // Whatever follows an auxiliary or modal (past any "not") is a verb.
+        // compromise 14.17 tags "like" in "I do not like apples" as a
+        // preposition, which leaves DO as the only verb: "ME NOT DO LIKE APPLE".
+        if (next.pos === 'prep' && followsAuxiliary(base, index, lexicon)) next.pos = 'verb';
 
         // This is the real reason compromise is here: irregular morphology and
         // name detection, which no suffix rule can fake.
